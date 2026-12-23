@@ -1,125 +1,65 @@
-const cursor = document.querySelector(".cursor");
-const cursorRing = document.querySelector(".cursor-ring");
-
-if (window.innerWidth > 800 && cursor && cursorRing) {
-  document.body.classList.add("has-cursor");
-  let mx = 0, my = 0, rx = 0, ry = 0;
-  window.addEventListener("mousemove", (e) => {
-    mx = e.clientX; my = e.clientY;
-    cursor.style.left = `${mx}px`;
-    cursor.style.top = `${my}px`;
-  });
-  function cursorLoop() {
-    rx += (mx - rx) * .14;
-    ry += (my - ry) * .14;
-    cursorRing.style.left = `${rx}px`;
-    cursorRing.style.top = `${ry}px`;
-    requestAnimationFrame(cursorLoop);
-  }
-  cursorLoop();
-  document.querySelectorAll("a, button").forEach((el) => {
-    el.addEventListener("mouseenter", () => {
-      cursorRing.style.width = "54px";
-      cursorRing.style.height = "54px";
-      cursorRing.style.background = "rgba(215,255,53,.06)";
-    });
-    el.addEventListener("mouseleave", () => {
-      cursorRing.style.width = "36px";
-      cursorRing.style.height = "36px";
-      cursorRing.style.background = "transparent";
-    });
-  });
+const groups = ['All','3D models','Sheet metal','Kitchens','MEP'];
+const projects = [
+ [1,'piston-crankshaft-assembly','Four-cylinder assembly','Four pistons, connecting rods and a crankshaft in one assembly.'],
+ [2,'round-bar-counter-flat-patterns','Curved bar counter','Flat patterns for perforated panels, strips and a curved section with five cutouts.'],
+ [3,'qsr-kitchen-seating','52-seat restaurant','Kitchen stations, storage, dining tables and dimensioned circulation paths.'],
+ [1,'pulley-mount-assembly','Pulley mount','A V-groove pulley, angle brackets and fasteners on a shared base.'],
+ [3,'full-kitchen-equipment-schedule','Kitchen equipment schedule','Tagged equipment and utility routing for a commercial kitchen.'],
+ [4,'ducting-layout','Bar ductwork','Duct routes coordinated with the bar equipment layout.'],
+ [4,'bar-equipment-layout','Bar equipment','Equipment positions used to coordinate power and plumbing connections.'],
+ [4,'electrical-layout','Electrical plan','Electrical points mapped to the bar equipment positions.'],
+ [4,'plumbing-layout','Plumbing plan','Plumbing connections coordinated with the same bar floor plan.'],
+ [3,'kitchen-layout-option-5','Kitchen and dining plan','Cold storage, counters, food preparation and dishwashing zones.'],
+ [1,'mounting-bracket','Mounting bracket','A slotted bracket with a folded profile and a reinforcing gusset.'],
+ [1,'pillow-block-flange-bracket','Flange bracket','Mechanical part with bored supports and a circular mounting flange.'],
+ [1,'stepped-base-block','Stepped base block','Machined block with stepped faces and mounting holes.'],
+ [1,'product-surface-model','Shuttlecock surface model','Repeated tapered surfaces around a rounded base.'],
+ [1,'industrial-bottle-model','Industrial bottle','Contoured bottle body with an angled neck.']
+];
+const $ = selector => document.querySelector(selector);
+const gallery=$('.gallery'), modal=$('dialog'), viewer=$('.viewer');
+let visible=projects, index=0;
+function filter(group){
+ visible=projects.filter(p=>!group||p[0]===group);
+ document.querySelectorAll('.filters button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
+ gallery.replaceChildren();
+ visible.forEach(([cat,file,title,desc],i)=>{
+  const card=document.createElement('button');
+  card.className='card';
+  card.innerHTML=`<span class="frame"><img loading="lazy" src="assets/${file}.jpg" alt=""><b aria-hidden="true">↗</b></span><small>${cat===1?'SolidWorks':'AutoCAD'} / ${groups[cat]}</small><strong>${title}</strong><span>${desc}</span>`;
+  card.onclick=()=>inspect(i);
+  gallery.append(card);
+ });
 }
-
-const menuBtn = document.querySelector(".menu-btn");
-const mobileMenu = document.querySelector(".mobile-menu");
-if (menuBtn && mobileMenu) {
-  menuBtn.addEventListener("click", () => {
-    const open = mobileMenu.classList.toggle("open");
-    menuBtn.setAttribute("aria-expanded", String(open));
-    mobileMenu.setAttribute("aria-hidden", String(!open));
-  });
-  mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
-    mobileMenu.classList.remove("open");
-    menuBtn.setAttribute("aria-expanded", "false");
-    mobileMenu.setAttribute("aria-hidden", "true");
-  }));
-}
-
-const reveals = document.querySelectorAll(".reveal");
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add("visible");
-      observer.unobserve(entry.target);
-    }
-  });
-}, {threshold: .12});
-reveals.forEach(el => observer.observe(el));
-
-const filters = document.querySelectorAll(".filter-btn");
-const projects = document.querySelectorAll(".project");
-filters.forEach(btn => {
-  btn.addEventListener("click", () => {
-    filters.forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    const filter = btn.dataset.filter;
-    projects.forEach(project => {
-      project.classList.toggle("is-hidden", filter !== "all" && project.dataset.category !== filter);
-    });
-  });
+groups.forEach((name,i)=>{
+ const button=document.createElement('button');
+ button.textContent=i?name:'All projects';
+ button.onclick=()=>filter(i);
+ $('.filters').append(button);
 });
-
-const lightbox = document.querySelector(".lightbox");
-const lightboxImg = lightbox?.querySelector("img");
-const lightboxTitle = lightbox?.querySelector("strong");
-const lightboxMeta = lightbox?.querySelector("span");
-const closeLightbox = () => {
-  lightbox?.classList.remove("open");
-  lightbox?.setAttribute("aria-hidden", "true");
-  document.body.classList.remove("no-scroll");
+filter(0);
+function zoom(on){
+ viewer.classList.toggle('zoom',on);
+ $('#zoom').textContent=on?'Fit drawing':'Zoom +';
+ viewer.scrollTo(0,0);
+}
+function inspect(i){
+ index=(i+visible.length)%visible.length;
+ const [,file,title,desc]=visible[index];
+ $('.viewer img').src='assets/'+file+'.jpg';
+ $('.viewer img').alt=desc;
+ $('#caption').textContent=title;
+ zoom(false);
+ if(!modal.open)modal.showModal();
+}
+$('.featured').onclick=()=>{filter(0);inspect(0)};
+$('#zoom').onclick=()=>zoom(!viewer.classList.contains('zoom'));
+$('#close').onclick=()=>modal.close();
+$('#prev').onclick=()=>inspect(index-1);
+$('#next').onclick=()=>inspect(index+1);
+modal.onkeydown=e=>{
+ if(viewer.classList.contains('zoom'))return;
+ if(e.key==='ArrowLeft')inspect(index-1);
+ if(e.key==='ArrowRight')inspect(index+1);
 };
-document.querySelectorAll(".project-media").forEach(card => {
-  card.addEventListener("click", () => {
-    if (!lightbox) return;
-    lightboxImg.style.display = "block";
-    lightboxImg.src = card.dataset.image;
-    lightboxImg.alt = card.dataset.title || "Project preview";
-    lightboxTitle.textContent = card.dataset.title || "";
-    lightboxMeta.textContent = card.dataset.meta || "";
-    lightbox.classList.add("open");
-    lightbox.setAttribute("aria-hidden", "false");
-    document.body.classList.add("no-scroll");
-  });
-});
-lightbox?.querySelector(".lightbox-close")?.addEventListener("click", closeLightbox);
-lightbox?.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeLightbox(); });
-
-const navbar = document.querySelector(".navbar");
-window.addEventListener("scroll", () => {
-  if (window.scrollY > 80) {
-    navbar.style.background = "rgba(9,9,9,.55)";
-    navbar.style.backdropFilter = "blur(15px)";
-  } else {
-    navbar.style.background = "transparent";
-    navbar.style.backdropFilter = "none";
-  }
-});
-
-document.querySelectorAll('a[href^="#"]').forEach(link => {
-  link.addEventListener("click", e => {
-    const id = link.getAttribute("href");
-    const target = document.querySelector(id);
-    if (!target) return;
-    e.preventDefault();
-    window.scrollTo({top: target.getBoundingClientRect().top + window.scrollY - 68, behavior:"smooth"});
-  });
-});
-
-lightboxImg?.addEventListener("error", () => { lightboxImg.style.display = "none"; });
-document.querySelectorAll(".project-media img").forEach(img => {
-  const drop = () => img.remove();
-  img.addEventListener("error", drop);
-  if (img.complete && img.naturalWidth === 0) drop();
-});
+modal.onclick=e=>{if(e.target===modal)modal.close()};
